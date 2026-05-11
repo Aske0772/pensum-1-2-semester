@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pensum Opslagsværk</title>
+<style>
+  /* System font stack — virker offline, ingen ekstern afhængighed */
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --border: #2a2a2a;
+    --accent: #c8f135;
+    --accent2: #f1a135;
+    --accent3: #35c8f1;
+    --accent4: #f135c8;
+    --accent5: #35f1a1;
+    --accent6: #f16035;
+    --text: #e8e8e8;
+    --muted: #666;
+    --tag-h: #1e2a10;
+    --tag-ux: #0f1e2a;
+    --tag-op: #2a1e0f;
+    --tag-an: #1e0f2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  header {
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  .search-wrap {
+    position: relative;
+  }
+
+  #search {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    width: 260px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  #search:focus {
+    border-color: var(--accent);
+  }
+
+  #search::placeholder { color: var(--muted); }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    color: var(--text);
+    border-color: currentColor;
+  }
+
+  .filter-btn[data-cat="ui"].active { color: var(--accent); border-color: var(--accent); }
+  .filter-btn[data-cat="ux"].active { color: var(--accent3); border-color: var(--accent3); }
+  .filter-btn[data-cat="op"].active { color: var(--accent2); border-color: var(--accent2); }
+  .filter-btn[data-cat="an"].active { color: var(--accent4); border-color: var(--accent4); }
+  .filter-btn[data-cat="ko"].active { color: var(--accent5); border-color: var(--accent5); }
+  .filter-btn[data-cat="iv"].active { color: var(--accent6); border-color: var(--accent6); }
+
+  .section[data-cat="ko"] .section-title { color: var(--accent5); }
+  .section[data-cat="ko"] .card-term { color: var(--accent5); }
+  .section[data-cat="iv"] .section-title { color: var(--accent6); }
+  .section[data-cat="iv"] .card-term { color: var(--accent6); }
+
+  main {
+    padding: 32px 40px;
+    max-width: 1400px;
+  }
+
+  .section {
+    margin-bottom: 48px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .section[data-cat="ui"] .section-title { color: var(--accent); }
+  .section[data-cat="ux"] .section-title { color: var(--accent3); }
+  .section[data-cat="op"] .section-title { color: var(--accent2); }
+  .section[data-cat="an"] .section-title { color: var(--accent4); }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .card {
+    background: var(--surface);
+    padding: 16px 20px;
+    transition: background 0.15s;
+    cursor: default;
+  }
+
+  .card:hover {
+    background: #202020;
+  }
+
+  .card-term {
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 5px;
+  }
+
+  .section[data-cat="ui"] .card-term { color: var(--accent); }
+  .section[data-cat="ux"] .card-term { color: var(--accent3); }
+  .section[data-cat="op"] .card-term { color: var(--accent2); }
+  .section[data-cat="an"] .card-term { color: var(--accent4); }
+
+  .card-def {
+    font-size: 13px;
+    color: #aaa;
+    line-height: 1.5;
+  }
+
+  .card.hidden { display: none; }
+
+  .no-results {
+    color: var(--muted);
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 13px;
+    padding: 40px 0;
+    display: none;
+  }
+
+  .semester-badge {
+    font-family: 'Courier New', 'Consolas', 'Menlo', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 2px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pensum <span>Opslagsværk</span> — MMD 1+2. sem.</h1>
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="Søg begreb..." autocomplete="off">
+  </div>
+</header>
+
+<div class="filters">
+  <button class="filter-btn active" data-cat="all">Alle</button>
+  <button class="filter-btn" data-cat="ui">UI Design</button>
+  <button class="filter-btn" data-cat="ux">UX</button>
+  <button class="filter-btn" data-cat="op">Oplevelsesdesign</button>
+  <button class="filter-btn" data-cat="an">Animation</button>
+  <button class="filter-btn" data-cat="ko">Kode</button>
+  <button class="filter-btn" data-cat="iv">Interviewmetoder</button>
+</div>
+
+<main>
+<div class="no-results" id="noResults">Ingen resultater fundet.</div>
+
+<!-- UI DESIGN -->
+<div class="section" data-cat="ui">
+  <div class="section-header">
+    <span class="section-title">UI Design — 1. &amp; 2. semester</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="ui">
+      <div class="card-term">User Interfaces</div>
+      <div class="card-def">Alt det visuelle og interaktive en bruger ser og rører ved — knapper, tekst, farver, layout. Det lag der står imellem menneske og system.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Layout</div>
+      <div class="card-def">Hvordan elementer er placeret på en flade. Handler om balance, hierarki og flow — hvad øjet ser først, dernæst og sidst.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Typografi</div>
+      <div class="card-def">Kunsten at vælge og bruge skrifttyper. Påvirker læsbarhed, stemning og troværdighed. Serif vs. sans-serif, størrelse, linjehøjde, spacing.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Farver</div>
+      <div class="card-def">Farver kommunikerer følelser, prioritet og brandidentitet. Styres af kontrast, mætning og sammenhæng. Se også: 60/30/10-reglen.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Gestalt</div>
+      <div class="card-def">Psykologiske principper for hvordan hjernen grupperer visuelle elementer. De vigtigste: nærhed, lighed, lukkethed, kontinuitet, figur/grund.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Brand Design</div>
+      <div class="card-def">Den visuelle og kommunikative identitet for et brand — logo, farver, typografi, tone. Skal give genkendelse og følelsesmæssig resonans.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Visuel identitet</div>
+      <div class="card-def">Den samlede visuelle repræsentation af et brand. Hvad folk ser og genkender — ikke hvad brandet siger, men hvordan det ser ud.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Styletile</div>
+      <div class="card-def">Et designdokument der viser farver, typografi og UI-elementer uden at være en færdig wireframe. Bruges til at afklare retning tidligt i processen.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">White space</div>
+      <div class="card-def">Bevidst brug af tom plads. Giver luft, øger læsbarhed og gør vigtige elementer mere fremtrædende. Negativt rum er aktivt designelement.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Visual hierarchy</div>
+      <div class="card-def">Styrer hvad øjet ser i hvilken rækkefølge. Opnås via størrelse, farve, kontrast, placering og typografisk vægt.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Grid system &amp; alignment</div>
+      <div class="card-def">Et usynligt raster der strukturerer layout. Giver orden og konsistens. Alignment sikrer at elementer flugter med hinanden visuelt.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">BERT TEST</div>
+      <div class="card-def">Blurrtest — man slører sit design og tjekker om hierarkiet stadig er tydeligt. Vigtigt visuelt fremstår det vigtigste tydeligt selv uden at kunne læse teksten.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Individual exploration</div>
+      <div class="card-def">Designfase hvor man udforsker mange retninger solo, inden gruppen samles. Forhindrer at den første idé vinder bare fordi den kom først.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Konventioner i UI-design</div>
+      <div class="card-def">Mønstre brugere forventer (hamburger-menu, logo øverst til venstre, blå links). At bryde dem koster brugeren mental energi — gør det kun bevidst.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">60/30/10-reglen</div>
+      <div class="card-def">Farvefordeling: 60% dominantfarve, 30% sekundær, 10% accentfarve. Giver balance uden at det bliver kedeligt eller kaotisk.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Monospace font</div>
+      <div class="card-def">Skrifttype hvor alle tegn har samme bredde. Bruges til kode, teknisk æstetik eller for at skabe rytme i layout.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">WCAG kontrast ratio</div>
+      <div class="card-def">Tilgængelighedsstandard for farvekontrast. Minimum 4,5:1 for normal tekst. Sikrer at svagsynede kan læse indholdet.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Serif</div>
+      <div class="card-def">Skrifttype med "fødder" på bogstaverne (fx Times New Roman). Opfattes som klassisk, autoritativ og traditionel. God til brødtekst i print.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Sans-serif</div>
+      <div class="card-def">Skrifttype uden "fødder" (fx Helvetica, Futura). Opfattes som moderne, clean og neutral. Standard i digitale UI'er.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Base unit system</div>
+      <div class="card-def">Alt spacing og størrelser bygger på en grundenhed (fx 8px). Giver konsistens og gør det lettere at skalere design.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">SVG</div>
+      <div class="card-def">Vektorgrafik-format til web. Skalerer uden kvalitetstab, kan styles med CSS og animeres med JavaScript. Perfekt til ikoner og illustrationer.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Jacobs Law</div>
+      <div class="card-def">Brugere bruger størstedelen af deres tid på andre sites. De forventer dit site virker som de andre. Brug kendte mønstre — innovation skal have en god grund.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Moodboard</div>
+      <div class="card-def">Visuel samling af referencer, billeder, farver og teksturer der definerer en stemning eller retning. Kommunikerer følelse hurtigere end ord.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Shoppertyper</div>
+      <div class="card-def">Kategorisering af brugeradfærd i e-handel. Fx: målrettet shopper, vindues-shopper, impulskøber. Påvirker IA og UI-design.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Gamification</div>
+      <div class="card-def">Brug af spilelementer (point, badges, progress bars, belønninger) i ikke-spil-kontekster for at øge engagement og motivation.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Accessibility</div>
+      <div class="card-def">Design der kan bruges af alle, inkl. mennesker med funktionsnedsættelser. Inkluderer WCAG, tastaturnavigation, skærmlæser-kompatibilitet.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Bruce Blocks visuelle komposition</div>
+      <div class="card-def">Framework for filmisk billedkomposition. Handler om placering af elementer i rammen, bevægelse og visuel vægt. Relevant for video og animeret UI.</div>
+    </div>
+    <div class="card" data-cat="ui">
+      <div class="card-term">Infographics</div>
+      <div class="card-def">Visuel fremstilling af data eller information. Kombinerer typografi, ikoner og grafik for at gøre komplekst stof hurtigt forståeligt.</div>
+    </div>
+  </div>
+</div>
+
+<!-- UX -->
+<div class="section" data-cat="ux">
+  <div class="section-header">
+    <span class="section-title">UX — 1. &amp; 2. semester</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="ux">
+      <div class="card-term">Navigationsdesign</div>
+      <div class="card-def">Design af hvordan brugere finder vej i et system. Inkluderer menuer, breadcrumbs, søgning og strukturel logik.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Don't Make Me Think</div>
+      <div class="card-def">Steve Krugs princip: godt UX kræver nul mental anstrengelse. Brugeren skal aldrig behøve at tænke over hvad et element gør.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Informationsarkitektur</div>
+      <div class="card-def">Strukturen af information i et system — hvordan indhold organiseres, navngives og navigeres. Handler om at finde frem, ikke om det visuelle.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">LATCH</div>
+      <div class="card-def">5 måder at organisere information: Location, Alphabet, Time, Category, Hierarchy. Bruges til at vælge den rigtige IA-struktur til konteksten.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Kortsortering</div>
+      <div class="card-def">Brugertest-metode: deltagerne grupperer kort med indhold. Afslører den mentale model brugere har — bruges til at designe navigation.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">OOUX</div>
+      <div class="card-def">Object-Oriented UX. Design tager udgangspunkt i objekter (ting i systemet) og deres attributter og handlinger — ikke i sider eller flows.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">ORCA</div>
+      <div class="card-def">Framework til OOUX: Objects, Relationships, CTAs, Attributes. Kortlægger hvad systemets kerneobjekter er og hvordan de hænger sammen.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Think Aloud Test</div>
+      <div class="card-def">Brugertest hvor testpersonen siger højt hvad de tænker mens de bruger produktet. Afslører forvirring og mentale modeller direkte.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Low-fidelity prototype</div>
+      <div class="card-def">Grov, hurtig prototype — typisk papir eller simple wireframes. Bruges tidligt til at teste struktur og flow uden at bruge tid på visuals.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">High-fidelity prototype</div>
+      <div class="card-def">Detaljeret prototype tæt på det færdige produkt. Klikbar, med rigtige farver og typografi. Bruges til at teste den faktiske brugeroplevelse.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">User Flow</div>
+      <div class="card-def">Kortlægning af de trin en bruger tager for at nå et mål. Viser beslutningspunkter, forgreninger og slutpunkter i en interaktion.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Heuristisk evaluering</div>
+      <div class="card-def">Ekspertgennemgang af et interface op imod Nielsens 10 heuristikker. Finder usability-problemer uden at involvere rigtige brugere.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Nielsens 10 heuristikker</div>
+      <div class="card-def">10 tommelfingerregler for godt UI: synlig systemstatus, match med verden, brugerkontrol, konsistens, fejlforebyggelse, genkendelse, fleksibilitet, æstetik, fejlhåndtering, hjælp.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Flowchart</div>
+      <div class="card-def">Diagram der viser et systems logik eller en proces med beslutninger og forgreninger. Bruges til at visualisere algoritmer og brugerflows.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Taskflows</div>
+      <div class="card-def">Lineær sekvens af trin for at gennemføre én specifik opgave. Simplere end et user flow — ingen forgreninger, ét mål.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Wireframes</div>
+      <div class="card-def">Skeletversion af et interface. Viser placering af elementer uden farver eller grafik. Bruges til at diskutere struktur og hierarki tidligt.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Hicks Law</div>
+      <div class="card-def">Jo flere valg, jo længere tid tager beslutningen. Reducer antal valgmuligheder for at mindske kognitiv belastning og øge konvertering.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Fitts Law</div>
+      <div class="card-def">Store og nære mål er hurtigere at ramme. Vigtige knapper skal være store og placeret, hvor fingrene naturligt hviler — fx i bunden på mobil.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Crazy 8</div>
+      <div class="card-def">Kreativ metode: 8 idéskitser på 8 minutter. Tvinger hjernen ud af den første gode idé og frem til noget mere originalt.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Persona</div>
+      <div class="card-def">Fiktiv, men forskningsbaseret brugerkarakter. Giver teamet et fælles billede af hvem de designer for — navn, mål, frustrationer, adfærd.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">VPC</div>
+      <div class="card-def">Value Proposition Canvas. Kortlægger hvad kunden har af jobs, pains og gains — og hvordan produktet matcher dem.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Fogg's Behaviour Model</div>
+      <div class="card-def">Adfærd opstår når Motivation + Evne + Trigger mødes på samme tid. Bruges til at designe for at udløse specifikke handlinger.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Cialdinis 6 principper</div>
+      <div class="card-def">Gensidighed, forpligtelse, social proof, autoritet, sympati, knaphed. Psykologiske mekanismer der påvirker menneskelige beslutninger og kan bruges i design.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">AIDA-modellen</div>
+      <div class="card-def">Attention → Interest → Desire → Action. Klassisk kommunikationsmodel for at føre en bruger fra opmærksomhed til handling.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">EEAT-modellen</div>
+      <div class="card-def">Experience, Expertise, Authoritativeness, Trustworthiness. Googles framework for at vurdere indholdskvali­tet — relevant for SEO og troværdighed.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Netnography</div>
+      <div class="card-def">Etnografisk research online — man observerer og analyserer adfærd i digitale fællesskaber (forums, sociale medier) som primær kilde.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Kildekritik</div>
+      <div class="card-def">Systematisk vurdering af en kildes troværdighed. Hvem har skrevet det, hvornår, med hvilken agenda? Skelnen mellem fakta og fortolkning.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Double Diamond</div>
+      <div class="card-def">Designproces i 4 faser: Discover → Define → Develop → Deliver. To diamanter: én for at finde det rigtige problem, én for at finde den rigtige løsning.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Experience mapping</div>
+      <div class="card-def">Visualisering af en brugers samlede rejse med et produkt eller sted over tid. Viser følelser, touchpoints og muligheder for forbedring.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Touchpoints</div>
+      <div class="card-def">Alle de steder/momenter hvor en bruger møder et brand eller produkt — hjemmeside, butik, kvittering, sociale medier osv.</div>
+    </div>
+    <div class="card" data-cat="ux">
+      <div class="card-term">Desk Research</div>
+      <div class="card-def">Research baseret på eksisterende materiale — artikler, rapporter, statistik. Modsat field research som involverer direkte kontakt med brugere.</div>
+    </div>
+  </div>
+</div>
+
+<!-- OPLEVELSESDESIGN -->
+<div class="section" data-cat="op">
+  <div class="section-header">
+    <span class="section-title">Oplevelsesdesign — 2. semester</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="op">
+      <div class="card-term">Pine &amp; Gilmore</div>
+      <div class="card-def">Oplevelsesøkonomien: vi har bevæget os fra at sælge varer → services → oplevelser. En oplevelse er mindeværdig, personlig og engagerer alle sanser.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Worldbuilding</div>
+      <div class="card-def">At skabe en sammenhængende fiktiv eller konceptuel verden med egne regler, æstetik og logik. Bruges i immersive design til at fordybe brugeren.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Rum og interaktioner</div>
+      <div class="card-def">Det fysiske rum som aktivt designelement. Bevægelse, proximity, lyd og lys påvirker oplevelsen — ikke kun skærmen.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Enchanted objects</div>
+      <div class="card-def">David Roses begreb: hverdagsobjekter der får digitale, "magiske" egenskaber. Fx et bord der lyser op, en dør der kender dig. Forbinder fysisk og digitalt.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Oplevelsesdesign</div>
+      <div class="card-def">Design af hele den oplevelse et menneske har — ikke kun interface, men stemning, dramaturgi, sanseindtryk og følelsesmæssig rejse.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Fortælleteknik / Dramaturgi</div>
+      <div class="card-def">Hvordan en fortælling struktureres for at skabe spænding og følelse. Anslag, optakt, klimaks, afslutning. Bruges i alt fra film til museumsudstillinger.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Emotional design</div>
+      <div class="card-def">Don Normans tre niveauer: visceralt (udseende), adfærdsmæssigt (brug) og refleksivt (mening). Design der rammer alle tre skaber stærke oplevelser.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Falks kategorier</div>
+      <div class="card-def">John Falk identificerede 5 museumsgæste-identiteter: Udforskeren, Facilitatoren, Professionelle/hobbyisten, Oplevelsessøgeren, Respektsøgeren. Påvirker hvad de søger i museet.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Aktantmodellen</div>
+      <div class="card-def">Greimas' narratologiske model: 6 roller i enhver fortælling — subjekt, objekt, afsender, modtager, hjælper, modstander. Bruges til at analysere historiestruktur.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Spejlneuroner</div>
+      <div class="card-def">Hjerneceller der aktiveres både når vi selv gør noget og når vi ser andre gøre det. Grundlag for empati og emotionel overføring — vigtigt i storytelling.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Lineær vs. non-lineær storytelling</div>
+      <div class="card-def">Lineær: én vej, fast rækkefølge. Non-lineær: brugeren vælger vej, kan opleve i vilkårlig rækkefølge. Interaktive medier er typisk non-lineære.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Interaktive typer</div>
+      <div class="card-def">Kategorier af interaktion: navigational, manipulative, contributive, conversational. Beskriver hvad brugeren gør i systemet.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Tech innovations in museums</div>
+      <div class="card-def">Teknologier der transformerer museumoplevelsen: AR/VR, touch-skærme, projektion mapping, lyd-zoner, app-guider, AI-formidling.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Faldgrupper (Allen og Gutwill)</div>
+      <div class="card-def">Fælder i interaktivt museumsdesign: for kompleks betjening, manglende feedback, uklart formål. Brugeren giver op hvis de ikke forstår hvad de skal.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Brand experience</div>
+      <div class="card-def">Den samlede følelse et brand skaber på tværs af alle kontaktpunkter. Ikke kun produktet, men atmosfæren, servicen og kommunikationen tilsammen.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Customer experience vs. User experience</div>
+      <div class="card-def">CX er den brede rejse med et brand over tid (alle touchpoints). UX er oplevelsen af et specifikt produkt eller interface i et specifikt øjeblik.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Storytelling</div>
+      <div class="card-def">Formidling gennem narrativ. Skaber følelsesmæssig forbindelse og gør abstrakt stof konkret og mindeværdigt. Central i museumsformidling.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Adfærdsdesign</div>
+      <div class="card-def">Design der bevidst bruger psykologiske mekanismer til at nudge brugeradfærd. Bygger på Fogg, Cialdini og nudge-teori.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Social psykologi</div>
+      <div class="card-def">Studiet af hvordan andre menneskers tilstedeværelse påvirker vores adfærd og beslutninger. Fx social proof, konformitet, gruppepres.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Tone of Voice</div>
+      <div class="card-def">Måden et brand kommunikerer sprogligt på — formelt/uformelt, varmt/koldt, humoristisk/seriøst. Skal matche brandidentiteten konsekvent.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">SCAMPER</div>
+      <div class="card-def">Kreativitetsmetode: Substitute, Combine, Adapt, Modify, Put to other uses, Eliminate, Reverse. Bruges til at generere idéer ved at transformere eksisterende løsninger.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">30 cirkler</div>
+      <div class="card-def">Kreativ opvarmning: 30 tomme cirkler, 3 minutter, lav dem til noget. Aktiverer divergent tænkning og bryder "blank page"-angsten.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Worst idea</div>
+      <div class="card-def">Idegenereringsmetode: kom med de værst mulige løsninger. Vender perspektivet og finder ofte uventede gode idéer gemt bag det absurde.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Random input</div>
+      <div class="card-def">Kreativ metode: tag et tilfældigt ord eller billede og tving dig selv til at koble det med problemet. Bryder vante tankemønstre.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">What if</div>
+      <div class="card-def">Idégenereringsmetode: "Hvad nu hvis der var ingen knapper?" / "Hvad nu hvis det kun måtte koste 1 kr.?" Fjerner begrænsninger og åbner nye rum.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Brainwriting</div>
+      <div class="card-def">Som brainstorm, men skriftligt og i stilhed. Alle skriver idéer ned og sender arket videre. Forhindrer at de højeste stemmer dominerer.</div>
+    </div>
+    <div class="card" data-cat="op">
+      <div class="card-term">Benspænd</div>
+      <div class="card-def">En kunstig begrænsning der tvinger kreativitet frem. "Du må kun bruge 2 farver" eller "det må maks tage 10 sekunder at forstå".</div>
+    </div>
+  </div>
+</div>
+
+<!-- ANIMATION -->
+<div class="section" data-cat="an">
+  <div class="section-header">
+    <span class="section-title">Animationsprincipper — 1. &amp; 2. semester</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="an">
+      <div class="card-term">Squash and Stretch</div>
+      <div class="card-def">Et objekt trykkes sammen (squash) ved landing og strækkes ud (stretch) i bevægelse. Giver liv og vægt — en bold der hopper føles reel.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Anticipation</div>
+      <div class="card-def">Forbevægelse inden den primære handling. En karakter bøjer knæene inden de hopper. Forbereder seeren og gør bevægelsen troværdig.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Staging</div>
+      <div class="card-def">Præsenter én idé ad gangen tydeligt. Placering i billedet, lys og kamera skal guide øjet til det vigtigste. Klarhed over kompleksitet.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Straight Ahead / Pose to Pose</div>
+      <div class="card-def">To animationsmetoder. Straight ahead: frame for frame fra start. Pose to pose: nøgleposeringer først, mellemframes bagefter. Bruges til hhv. flydende og kontrolleret animation.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Follow Through &amp; Overlapping Action</div>
+      <div class="card-def">Dele af kroppen eller objektet fortsætter bevægelsen efter den primære handling stopper. Hår, tøj, ører. Giver naturalisme og tyngde.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Slow In &amp; Slow Out</div>
+      <div class="card-def">Bevægelser accelererer op og decelererer ned — ligesom i virkeligheden. Undgå konstant hastighed, som ser mekanisk ud. CSS: ease-in-out.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Arcs</div>
+      <div class="card-def">Naturlige bevægelser følger buer, ikke lige linjer. En arm svinger i en bue. Giver organisk og levende animation.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Secondary Action</div>
+      <div class="card-def">En sekundær bevægelse der understøtter den primære. En karakter der går og samtidig svinger armene. Tilføjer dybde og personlighed.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Timing</div>
+      <div class="card-def">Antal frames en bevægelse tager bestemmer dens følelse. Hurtig = let/voldsom. Langsom = tung/rolig. Timing er animationens rytme.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Exaggeration</div>
+      <div class="card-def">Overdrivelse af bevægelse eller udtryk for at forstærke følelsen. Ikke urealistisk — hyperrealistisk. Gør det tydeligere hvad der kommunikeres.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Solid Drawing</div>
+      <div class="card-def">Figurer og objekter skal have volumen, vægt og tredimensionalitet — selv i 2D. Handler om at forstå form i rum og perspektiv.</div>
+    </div>
+    <div class="card" data-cat="an">
+      <div class="card-term">Appeal</div>
+      <div class="card-def">Det udefinerlige "noget" der gør en karakter eller animation tiltrækkende og interessant at se på. Ikke kun sødlighed — også karisma og troværdighed.</div>
+    </div>
+  </div>
+</div>
+
+<!-- KODE -->
+<div class="section" data-cat="ko">
+  <div class="section-header">
+    <span class="section-title">Kode — HTML, CSS &amp; JavaScript</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="ko">
+      <div class="card-term">Markup Language</div>
+      <div class="card-def">HTML er ikke et programmeringssprog — det er et mærkningssprog. Det beskriver strukturen af indhold med tags, ikke logik.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Semantic Tags</div>
+      <div class="card-def">HTML-tags med betydning: &lt;header&gt;, &lt;nav&gt;, &lt;main&gt;, &lt;article&gt;, &lt;footer&gt;. Fortæller browseren og skærmlæsere hvad indholdet er.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Non-semantic Tags</div>
+      <div class="card-def">&lt;div&gt; og &lt;span&gt; — ingen betydning i sig selv. Bruges til styling og gruppering, ikke til at beskrive indhold.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Attributes</div>
+      <div class="card-def">Ekstra info på et HTML-element: alt, class, id, src, href. Skrives inde i åbnings-tagget: &lt;img src="foto.jpg" alt="beskrivelse"&gt;</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Parent / Child element</div>
+      <div class="card-def">Et element der indeholder et andet er parent. Det indeholdte er child. Basis for CSS-selectors og DOM-navigation i JavaScript.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">CSS Box Model</div>
+      <div class="card-def">Hvert HTML-element er en boks: content → padding → border → margin. box-sizing: border-box gør at padding og border ikke øger den samlede bredde.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Block vs. inline</div>
+      <div class="card-def">Block-elementer (div, p, h1) fylder hele bredden og starter på ny linje. Inline-elementer (span, a, strong) flyder med teksten.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">CSS Selectors</div>
+      <div class="card-def">Vælger hvilke elementer en CSS-regel gælder for. Element (p), class (.card), id (#header), descendant (nav a). Specificity afgør hvad der vinder.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Flexbox</div>
+      <div class="card-def">CSS-layout-system til at placere elementer i én akse (række eller kolonne). justify-content styrer horisontal fordeling, align-items vertikal.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">CSS Variables</div>
+      <div class="card-def">Gemmer værdier der bruges mange steder: :root { --farve: #ff0000; } — bruges med color: var(--farve). Gør det let at ændre hele designet ét sted.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">CSS Transforms</div>
+      <div class="card-def">Ændrer et elements udseende uden at påvirke layout. translate() flytter, rotate() roterer, scale() skalerer, skew() vinkler.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">CSS Transitions</div>
+      <div class="card-def">Animerer ændringer i CSS-egenskaber over tid. Kræver: property, duration, timing-function (ease, linear osv.) og evt. delay.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">z-index</div>
+      <div class="card-def">Styrer hvilke elementer der ligger ovenpå hinanden. Højere tal = forrest. Virker kun på positionerede elementer (position: relative/absolute/fixed).</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">HTTPS-protokollen</div>
+      <div class="card-def">Krypteret kommunikation mellem browser og server. S'et står for Secure. Kræves for at visse browser-API'er virker (fx kamera, localStorage på live-sites).</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Git (commit / push / pull)</div>
+      <div class="card-def">Versionsstyring. Commit gemmer et snapshot lokalt. Push sender det til GitHub. Pull henter andres ændringer ned. Grundlaget for samarbejde om kode.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">"use strict"</div>
+      <div class="card-def">Aktiverer strengt JavaScript-mode. Fanger fejl som ellers ville gå stille forbi — fx brug af udeklarerede variabler. Anbefales altid.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Datatyper</div>
+      <div class="card-def">JavaScript har 7 primitive typer: string, number, boolean, null, undefined, bigint, symbol — plus object og array som komplekse typer.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">let / const</div>
+      <div class="card-def">let er en variabel der kan ændres. const er en konstant der ikke kan genpeges. Brug const som standard — skift til let når du har brug for at ændre værdien.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Array</div>
+      <div class="card-def">En ordnet liste af værdier: [1, 2, 3] eller ["rød", "blå"]. Tilgås med index (array[0]). Har metoder som push(), pop(), map(), filter(), forEach().</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Object</div>
+      <div class="card-def">En samling af nøgle-værdi-par: { navn: "Mads", alder: 22 }. Bruges til at modellere ting med egenskaber. Basis for OOUX i JavaScript.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Function</div>
+      <div class="card-def">En genanvendelig blok kode. Kan tage parametre ind og returnere en værdi. Skrives som function navn() {}, arrow function () =&gt; {} eller anonymous function.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Arrow function</div>
+      <div class="card-def">Kortere syntaks for funktioner: const dobbelt = (x) =&gt; x * 2. Arver this fra den omgivende kontekst — vigtigt forskel fra normale funktioner.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Parameter / Argument</div>
+      <div class="card-def">Parameter er pladsholdervariablen i funktionsdefinitionen. Argument er den faktiske værdi der sendes ind når funktionen kaldes.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">addEventListener()</div>
+      <div class="card-def">Lytter på en brugerhandling på et HTML-element. element.addEventListener("click", funktion). Events: click, input, submit, keydown, mouseover m.fl.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">DOM Manipulation</div>
+      <div class="card-def">JavaScript kan ændre HTML efter siden er loadet. getElementById(), querySelector(), textContent, innerHTML, classList.add/remove/toggle.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">forEach()</div>
+      <div class="card-def">Løber igennem hvert element i et array og udfører en funktion. array.forEach(item =&gt; console.log(item)). Returnerer ikke noget nyt array.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">map()</div>
+      <div class="card-def">Som forEach, men returnerer et nyt array med de transformerede værdier. Bruges typisk til at lave HTML-strenge ud af et array af objekter.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">filter()</div>
+      <div class="card-def">Returnerer et nyt array med kun de elementer der opfylder en betingelse. array.filter(item =&gt; item.alder &gt; 18) — filtrerer uden at ændre originalen.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">join()</div>
+      <div class="card-def">Samler et array af strings til én string. array.join("") bruges typisk til at samle HTML-strenge genereret med map() og sætte dem ind i DOM'en på én gang.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Template literals</div>
+      <div class="card-def">Strings med backticks der kan indeholde variabler og udtryk: `Hej ${navn}, du er ${alder} år`. Gør dynamisk HTML-generering meget mere læsbart.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">localStorage</div>
+      <div class="card-def">Gemmer data i browseren som bliver der selv efter siden lukkes. localStorage.setItem("nøgle", værdi) / getItem("nøgle"). Kun strings — brug JSON.stringify/parse til objekter.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">sessionStorage</div>
+      <div class="card-def">Som localStorage men data slettes når browserfanen lukkes. Bruges til midlertidig tilstand i én session.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">JSON</div>
+      <div class="card-def">JavaScript Object Notation — tekstformat til at gemme og sende strukturerede data. JSON.stringify() konverterer objekt til string. JSON.parse() konverterer tilbage.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">if-statement</div>
+      <div class="card-def">Betinget logik: if (betingelse) { gør noget } else { gør noget andet }. Kombineres med logiske operatorer: && (og), || (eller), ! (ikke).</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">Strict equality (===)</div>
+      <div class="card-def">Sammenligner både værdi og type. 5 === "5" er false. Brug altid === i stedet for == som kun sammenligner værdi og kan give uventede resultater.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">camelCase</div>
+      <div class="card-def">Navnekonvention i JavaScript: første ord lille, efterfølgende ord starter med stort — fx minVariabel, beregnTotal. Bruges til variabler og funktioner.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">setTimeout()</div>
+      <div class="card-def">Udfører en funktion efter et givet antal millisekunder. setTimeout(() =&gt; { gørNoget() }, 2000) venter 2 sekunder. Bruges til forsinkede animationer og feedback.</div>
+    </div>
+    <div class="card" data-cat="ko">
+      <div class="card-term">include() / toLowerCase() / trim()</div>
+      <div class="card-def">String-metoder: include() tjekker om en string indeholder en anden. toLowerCase() gør alt til små bogstaver. trim() fjerner mellemrum i starten og slutningen.</div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERVIEWMETODER -->
+<div class="section" data-cat="iv">
+  <div class="section-header">
+    <span class="section-title">Interviewmetoder &amp; Research</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    <div class="card" data-cat="iv">
+      <div class="card-term">Desk Research</div>
+      <div class="card-def">Research baseret på eksisterende kilder — artikler, rapporter, statistik, konkurrentanalyser. Gøres inden field research for at komme forberedt.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Field Research</div>
+      <div class="card-def">Research der foregår ude i verden — interviews, observationer, tests med rigtige brugere. Giver primærdata som ikke findes andre steder.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Kvalitativt interview</div>
+      <div class="card-def">Åbent, dybdegående interview der udforsker holdninger, følelser og oplevelser. Giver rige indsigter men kan ikke generaliseres statistisk.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Kvantitativ research</div>
+      <div class="card-def">Indsamler målbare data — spørgeskemaer, analytics, A/B-tests. Kan generaliseres til større grupper men fortæller ikke hvorfor folk gør hvad de gør.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Åbne spørgsmål</div>
+      <div class="card-def">Spørgsmål der ikke kan besvares med ja/nej. "Hvad tænkte du da…?" / "Kan du fortælle mig om…?" Inviterer til uddybning og uventede svar.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Lukkede spørgsmål</div>
+      <div class="card-def">Spørgsmål med afgrænset svar: ja/nej, skala, valgmuligheder. Bruges til at bekræfte fakta men giver ikke indsigt i hvorfor.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Ledende spørgsmål</div>
+      <div class="card-def">Spørgsmål der antyder det "rigtige" svar: "Du syntes vel også det var forvirrende?" Skal undgås — forurener data og bias interviewpersonens svar.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Think Aloud Test</div>
+      <div class="card-def">Testpersonen siger højt hvad de tænker mens de bruger produktet. Afslører mentale modeller, forvirring og antagelser direkte og ufiltreret.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Observation</div>
+      <div class="card-def">At iagttage brugere i deres naturlige miljø uden at gribe ind. Afslører adfærd folk ikke selv er bevidste om eller ville rapportere i et interview.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Netnography</div>
+      <div class="card-def">Etnografisk research online — man analyserer adfærd og sprog i digitale fællesskaber (Reddit, Facebook-grupper, anmeldelser) som datakilde.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Kortsortering</div>
+      <div class="card-def">Deltagerne grupperer kort med indholdskategorier. Afslører brugerens mentale model af information — bruges direkte til at designe navigation.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Feedback Capture Grid</div>
+      <div class="card-def">4-felt matrix til at organisere testresultater: hvad virkede, hvad virkede ikke, spørgsmål der opstod, og idéer til forbedring.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Brugerindsigt</div>
+      <div class="card-def">En ikke-åbenlys sandhed om brugerens behov, adfærd eller motivation — destilleret fra rå data. "Brugerne vil ikke have X, de vil have følelsen af Y."</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Affinity diagram</div>
+      <div class="card-def">Metode til at organisere og gruppere rå data (citater, observationer) i temaer. Bruges efter interviews til at finde mønstre på tværs af deltagere.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Persona</div>
+      <div class="card-def">Fiktiv brugerkarakter baseret på real research. Samler mønstre fra interviews til ét konkret billede af en bruger — bruges til at forankre designbeslutninger.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Journey Map</div>
+      <div class="card-def">Visualisering af en brugers oplevelse over tid — hvad de gør, tænker og føler i hvert trin. Bygger på interview-data og afslører friction-punkter.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Kildekritik</div>
+      <div class="card-def">Systematisk vurdering af en kildes troværdighed. Hvem har skrevet det, hvornår, med hvilken agenda? Skelner fakta fra fortolkning og meninger.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Data analyse</div>
+      <div class="card-def">Processen med at finde mønstre og mening i indsamlet data. Koder citater, leder efter gentagelser og modsætninger, destillerer til indsigter.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Screener / Rekruttering</div>
+      <div class="card-def">Processen med at finde de rigtige interviewpersoner. En screener er et kort spørgeskema der sikrer at deltagerne matcher målgruppen.</div>
+    </div>
+    <div class="card" data-cat="iv">
+      <div class="card-term">Interviewguide</div>
+      <div class="card-def">Forberedt liste af emner og spørgsmål til et interview. Er en guide, ikke et manuskript — skal give rum til at følge uventede svar.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+  const search = document.getElementById('search');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.card');
+  const sections = document.querySelectorAll('.section');
+  const noResults = document.getElementById('noResults');
+
+  let activeFilter = 'all';
+
+  function update() {
+    const q = search.value.toLowerCase().trim();
+    let anyVisible = false;
+
+    sections.forEach(section => {
+      const cat = section.dataset.cat;
+      if (activeFilter !== 'all' && activeFilter !== cat) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = '';
+
+      let sectionHasVisible = false;
+      section.querySelectorAll('.card').forEach(card => {
+        const term = card.querySelector('.card-term').textContent.toLowerCase();
+        const def = card.querySelector('.card-def').textContent.toLowerCase();
+        const match = !q || term.includes(q) || def.includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) { sectionHasVisible = true; anyVisible = true; }
+      });
+
+      section.style.display = sectionHasVisible ? '' : 'none';
+    });
+
+    noResults.style.display = anyVisible ? 'none' : 'block';
+  }
+
+  search.addEventListener('input', update);
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.cat;
+      update();
+    });
+  });
+</script>
+</body>
+</html>
